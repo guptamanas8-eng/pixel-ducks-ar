@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#140a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="A retro duck hunt in your own room. Turn your phone to find the ducks, aim and tap to shoot.">
+<title>Pixel Ducks AR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Press Start 2P"; src: url(fonts/press-start-2p.woff2) format("woff2"); font-display: block; }
+:root { --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); --ink: #fff; --bg: #140a24; --gold: #ffd23a; --mint: #7cfc9a; --sky: #9fe8ff; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+body.cam #cam { display: block; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; }
+.px { font-family: "Press Start 2P", monospace; letter-spacing: .02em; }
+.screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); overflow-y: auto; touch-action: pan-y; }
+#menu { background: radial-gradient(120% 90% at 50% 110%, #ff9a5a 0%, #b8507a 32%, #3b1f63 62%, #140a24 100%); }
+.card { width: 100%; max-width: 560px; text-align: center; }
+h1 { margin: 0; font-size: clamp(30px, 8vw, 56px); line-height: 1.15; color: var(--gold); text-shadow: 0 5px 0 #3a1430; }
+h1 span { color: #fff; display: block; }
+.tag { margin: 14px 0 22px; font-size: clamp(10px, 2.6vw, 13px); color: var(--sky); }
+.duckrow { display: flex; justify-content: center; gap: 18px; margin: 0 0 22px; }
+.duckrow canvas { width: 64px; height: 48px; image-rendering: pixelated; animation: bob 1.2s ease-in-out infinite; }
+.duckrow canvas:nth-child(2) { animation-delay: .3s; } .duckrow canvas:nth-child(3) { animation-delay: .6s; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.btn { font-family: "Press Start 2P", monospace; font-size: 18px; border: 0; border-radius: 12px; padding: 18px 34px; background: var(--gold); color: #2a1200; box-shadow: 0 6px 0 #a86a00; cursor: pointer; }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #a86a00; }
+.btn.alt { background: #fff; color: #2a1650; box-shadow: 0 6px 0 #8f86b8; font-size: 12px; padding: 14px 20px; }
+.how { margin: 22px auto 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 420px; text-align: left; font-size: 14px; color: #f3ecff; }
+.how li { display: flex; gap: 10px; align-items: baseline; }
+.how b { font-family: "Press Start 2P", monospace; font-size: 10px; color: var(--gold); min-width: 18px; }
+.safe { margin-top: 16px; font-size: 12px; color: #ffd6c2; }
+#m-best { margin-top: 12px; font-size: 11px; color: #c9c2e0; min-height: 1em; }
+#hud button { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); font-family: "Press Start 2P", monospace; font-size: 11px; padding: 14px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,.75); background: rgba(10,5,25,.55); color: #fff; }
+#hud button:active { background: rgba(255,210,58,.5); }
+#results { background: rgba(10,5,25,.78); }
+#results h2 { margin: 0 0 6px; font-size: clamp(18px, 4.6vw, 26px); color: #ff6b8b; text-shadow: 0 4px 0 #3a1430; }
+#r-score { font-size: clamp(30px, 8vw, 48px); color: #fff; text-shadow: 0 5px 0 #3a1430; margin: 10px 0 4px; }
+#r-best { font-size: 11px; color: #c9c2e0; margin-bottom: 16px; }
+#r-best.new { color: var(--mint); animation: blink .6s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 20px; }
+.stats div { background: rgba(255,255,255,.08); border-radius: 10px; padding: 10px 4px; }
+.stats b { display: block; font-family: "Press Start 2P", monospace; font-size: 15px; color: var(--gold); margin-bottom: 6px; }
+.stats span { font-size: 11px; color: #d9d2ee; }
+.row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+#rotate { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 5; }
+#rotate[hidden], [hidden] { display: none !important; }
+#rotate .phone { width: 46px; height: 80px; border: 4px solid #fff; border-radius: 9px; animation: turn 1.8s ease-in-out infinite; }
+@keyframes turn { 40%, 100% { transform: rotate(-90deg); } }
+#toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(92vw, 520px); background: rgba(10,5,25,.85); border: 1px solid rgba(255,255,255,.35); border-radius: 10px; padding: 10px 14px; font-size: 13px; text-align: center; z-index: 6; }
+@media (max-height: 460px) and (orientation: landscape) {
+  .tag { margin: 8px 0 12px; } .duckrow { margin-bottom: 12px; } .duckrow canvas { width: 48px; height: 36px; }
+  .how { display: none; } .stats { margin-bottom: 12px; } .stats div { padding: 6px 4px; }
+}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="cv"></canvas>
+
+<div id="hud" hidden><button id="reload" type="button">RELOAD</button></div>
+
+<section id="menu" class="screen">
+  <div class="card">
+    <h1 class="px">PIXEL<span>DUCKS AR</span></h1>
+    <p class="tag px">THE DUCKS ARE IN YOUR ROOM</p>
+    <div class="duckrow" id="duckrow"></div>
+    <button class="btn" id="play" type="button">PLAY</button>
+    <div id="m-best" class="px"></div>
+    <ul class="how">
+      <li><b>1</b><span>Hold your phone sideways and allow the camera and motion.</span></li>
+      <li><b>2</b><span>Turn around to find the ducks. Edge arrows point the way.</span></li>
+      <li><b>3</b><span>Put the crosshair on a duck and tap anywhere to shoot.</span></li>
+      <li><b>4</b><span>Hit enough ducks to clear each round. They get faster.</span></li>
+    </ul>
+    <p class="safe">Stand in an open space and watch your surroundings while you play.</p>
+  </div>
+</section>
+
+<section id="results" class="screen" hidden>
+  <div class="card">
+    <h2 class="px">GAME OVER</h2>
+    <div id="r-score" class="px">0</div>
+    <div id="r-best" class="px"></div>
+    <div class="stats">
+      <div><b id="r-round">1</b><span>Round</span></div>
+      <div><b id="r-hits">0</b><span>Ducks</span></div>
+      <div><b id="r-acc">0%</b><span>Accuracy</span></div>
+      <div><b id="r-streak">0</b><span>Best streak</span></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="again" type="button">PLAY AGAIN</button>
+      <button class="btn alt" id="share" type="button">CHALLENGE A FRIEND</button>
+    </div>
+  </div>
+</section>
+
+<div id="rotate" hidden><div class="phone"></div><div class="px" style="font-size:13px;line-height:1.8">TURN YOUR PHONE<br>SIDEWAYS</div></div>
+<div id="toast" hidden></div>
+
+<script src="js/sfx.js"></script>
+<script src="js/gun.js"></script>
+<script src="js/game.js"></script>
+<script>
+// three flapping ducks on the title screen, drawn from the same pixel art as the game
+(() => {
+  const rows = ['................', '.....kk.........', '....kwwk........', '....kwwwk..kkk..', '.....kwwwkkhhhk.', '..kkkkwwwkhhehk.',
+    '.kbbbbbwwbbhhkyy', 'kbbbbbbbbbbbkyy.', '.klllllbbbbbk...', '..kkllllllkk....', '....kkkkkk......', '................'];
+  const pals = [{ k: '#140c18', h: '#1f8a6e', b: '#8f8a80', w: '#5d5a55', l: '#c9c2b0', y: '#f2b33d', e: '#fff' },
+    { k: '#3a1d00', h: '#ffd23a', b: '#ffb000', w: '#e08a00', l: '#fff1a8', y: '#ff6b00', e: '#fff' },
+    { k: '#140c18', h: '#5b2a86', b: '#6e6a8a', w: '#433f63', l: '#b9b4d6', y: '#ff9f43', e: '#fff' }];
+  for (const p of pals) {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 12; const x = c.getContext('2d');
+    rows.forEach((r, j) => { for (let i = 0; i < 16; i++) if (r[i] !== '.') { x.fillStyle = p[r[i]]; x.fillRect(i, j, 1, 1); } });
+    document.getElementById('duckrow').appendChild(c);
+  }
+})();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
