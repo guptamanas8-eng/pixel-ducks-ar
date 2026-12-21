@@ -41,12 +41,12 @@
   }
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const dirOf = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
-  let qT = [0, 0, 0, 1], q = [0, 0, 0, 1], gyro = false, orientSeen = false;
+  let qT = [0, 0, 0, 1], q = [0, 0, 0, 1], gyro = false, orientSeen = false, orientAt = 0;
   let lookYaw = 0, lookPitch = 8 * DEG;   // used when there is no motion sensor (drag to look, or arrow keys)
   function screenAngle() { return (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0); }
   function onOrient(e) {
     if (e.alpha == null || e.beta == null) return;
-    orientSeen = true; gyro = true;
+    orientSeen = true; gyro = true; orientAt = performance.now();
     qT = qmul(qmul(qeulerYXZ(e.beta * DEG, e.alpha * DEG, -e.gamma * DEG), Q1), qaxis(0, 0, 1, -screenAngle() * DEG));
   }
   // zoom: 1x to 4x from the slider on the left. The camera picture is scaled up and the ducks are drawn with a
@@ -775,12 +775,52 @@
     if (!paused && (sideways || state !== 'play' || mp)) step(dt);
     updateView(dt);
     if (mp && state === 'play' && mp.role === 'guest' && performance.now() > aimSendAt) { aimSendAt = performance.now() + 100; Net.send({ t: 'a', az: r3(wrap(camYaw() - yaw0)), el: r3(camPitch()), f: shots }); }
-    draw();
+    try { draw(); } catch (e) { console.error(e); }   // one bad frame must never stop the game
+    watchdog();
     requestAnimationFrame(frame);
+  }
+  // Phones stop the camera and can pause the motion sensor when you leave the page (say, to send the room code on
+  // WhatsApp) or the screen dims. Check every half second and bring both back by themselves.
+  let wdAt = 0, camTime = -1, camStillSince = 0, camFixAt = 0;
+  function watchdog() {
+    const now = performance.now();
+    if (now < wdAt || document.hidden) return;
+    wdAt = now + 500;
+    if (gyro && orientAt && now - orientAt > 1500) {
+      removeEventListener('deviceorientation', onOrient); addEventListener('deviceorientation', onOrient);
+      if (now - orientAt > 4000) { gyro = false; orientAt = 0; toast('The motion sensor stopped. Drag the screen to look around, or close and reopen the game.'); }
+    }
+    if (!camOn || state !== 'play') { camStillSince = 0; return; }
+    const tr = video.srcObject && video.srcObject.getVideoTracks()[0];
+    if (video.currentTime !== camTime) { camTime = video.currentTime; camStillSince = now; }
+    const dead = !tr || tr.readyState !== 'live', frozen = camStillSince && now - camStillSince > 2000;
+    if (video.paused && !dead) video.play().catch(() => {});
+    if ((dead || frozen) && now - camFixAt > 4000) { camFixAt = now; camStillSince = now; restartCamera(); }
+  }
+  async function restartCamera() {
+    try { if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop()); } catch (e) {}
+    video.srcObject = null; camOn = false;
+    const ok = await startCamera();
+    if (!ok) { document.body.classList.remove('cam'); toast('The camera stopped. Close and reopen the game to get it back.'); }
+  }
+  // keep the screen on while playing or waiting for a friend
+  let wakeLock = null;
+  async function keepAwake() {
+    try { if (navigator.wakeLock && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   }
   let aimSendAt = 0;
   requestAnimationFrame(frame);
-  document.addEventListener('visibilitychange', () => { hiddenPaused = document.hidden && !mp; });
+  document.addEventListener('visibilitychange', () => {
+    hiddenPaused = document.hidden && !mp;
+    if (!document.hidden && prepared) {
+      // back in the game: re-listen to the motion sensor, check the camera, keep the screen on again
+      removeEventListener('deviceorientation', onOrient); addEventListener('deviceorientation', onOrient);
+      if (gyro) orientAt = performance.now();
+      const tr = video.srcObject && video.srcObject.getVideoTracks()[0];
+      if (camOn && (!tr || tr.readyState !== 'live')) restartCamera(); else if (camOn) video.play().catch(() => {});
+      keepAwake();
+    }
+  });
 
   // ------------------------------------------------------------------ input
   let drag = null;
@@ -879,7 +919,8 @@
     const el = document.documentElement;
     if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
     if (motionAsk) await motionAsk;
-    if (!prepared) addEventListener('deviceorientation', onOrient);
+    removeEventListener('deviceorientation', onOrient); addEventListener('deviceorientation', onOrient);
+    keepAwake();
     if (window.PDAInstall) PDAInstall.hide();
     const camOk = await startCamera();
     if (!prepared) setTimeout(() => {
