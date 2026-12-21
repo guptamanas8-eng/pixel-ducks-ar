@@ -522,6 +522,7 @@
     if (motionAsk) await motionAsk;
     addEventListener('deviceorientation', onOrient);
     $('#menu').hidden = true; $('#results').hidden = true;
+    if (window.PDAInstall) PDAInstall.hide();
     const camOk = await startCamera();
     setTimeout(() => {
       const msgs = [];

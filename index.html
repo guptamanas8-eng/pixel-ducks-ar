@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#140a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pixel Ducks">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="A retro duck hunt in your own room. Turn your phone to find the ducks, aim and tap to shoot.">
 <title>Pixel Ducks AR</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <style>
-@font-face { font-family: "Press Start 2P"; src: url(fonts/press-start-2p.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "Press Start 2P"; src: url(/fonts/press-start-2p.woff2) format("woff2"); font-display: block; }
 :root { --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); --ink: #fff; --bg: #140a24; --gold: #ffd23a; --mint: #7cfc9a; --sky: #9fe8ff; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -55,6 +59,49 @@ h1 span { color: #fff; display: block; }
 #rotate .phone { width: 46px; height: 80px; border: 4px solid #fff; border-radius: 9px; animation: turn 1.8s ease-in-out infinite; }
 @keyframes turn { 40%, 100% { transform: rotate(-90deg); } }
 #toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(92vw, 520px); background: rgba(10,5,25,.85); border: 1px solid rgba(255,255,255,.35); border-radius: 10px; padding: 10px 14px; font-size: 13px; text-align: center; z-index: 6; }
+/* install button and sheet */
+.pi-open { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px auto 0; font-family: "Press Start 2P", monospace; font-size: 11px; border: 2px solid #7cfc9a; border-radius: 12px; padding: 12px 18px; background: rgba(10,5,25,.45); color: #7cfc9a; cursor: pointer; animation: piPulse 1.8s ease-in-out infinite; }
+.pi-open svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes piPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(124,252,154,.5); } 50% { box-shadow: 0 0 0 8px rgba(124,252,154,0); } }
+.pi-overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(5,2,14,0); transition: background .22s; }
+.pi-overlay.show { background: rgba(5,2,14,.6); }
+.pi-sheet { width: min(100%, 520px); max-height: 100%; overflow-y: auto; background: #1d1036; color: #fff; border: 2px solid #3d2a66; border-bottom: 0; border-radius: 22px 22px 0 0; padding: 12px 20px calc(18px + env(safe-area-inset-bottom)); transform: translateY(30px); transition: transform .22s ease; touch-action: pan-y; }
+.pi-overlay.show .pi-sheet { transform: none; }
+.pi-handle { width: 38px; height: 5px; background: #5b4a85; border-radius: 4px; margin: 0 auto 14px; }
+.pi-head { display: flex; gap: 14px; align-items: center; }
+.pi-head img { width: 60px; height: 60px; border-radius: 15px; flex: none; image-rendering: pixelated; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.pi-title { font-family: "Press Start 2P", monospace; font-size: 15px; line-height: 1.4; color: #ffd23a; }
+.pi-sub { font-size: 13px; color: #c9c2e0; margin-top: 4px; }
+.pi-body { font-size: 14px; line-height: 1.5; margin: 12px 0 0; }
+.pi-perks { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: #d9d2ee; }
+.pi-perks li { display: flex; gap: 8px; align-items: center; }
+.pi-perks li::before { content: ""; width: 8px; height: 8px; background: #7cfc9a; flex: none; }
+.pi-steps { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.pi-steps li { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.06); border: 1px solid #3d2a66; border-radius: 12px; padding: 10px 12px; font-size: 14px; counter-increment: s; }
+.pi-steps li::before { content: counter(s); width: 24px; height: 24px; border-radius: 6px; background: #ffd23a; color: #2a1200; font: 11px "Press Start 2P", monospace; display: grid; place-items: center; flex: none; }
+.pi-steps svg { width: 22px; height: 22px; flex: none; stroke: #9fe8ff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pi-actions { display: grid; gap: 6px; margin-top: 16px; }
+.pi-primary { min-height: 52px; border: 0; border-radius: 12px; background: #ffd23a; color: #2a1200; font: 14px "Press Start 2P", monospace; box-shadow: 0 5px 0 #a86a00; cursor: pointer; }
+.pi-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #a86a00; }
+.pi-install { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; background: #2fd06a; color: #062a12; box-shadow: 0 5px 0 #17803d; }
+.pi-install:active { box-shadow: 0 2px 0 #17803d; }
+.pi-install svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pi-install small { font-size: 9px; background: rgba(255,255,255,.35); border-radius: 999px; padding: 4px 7px; }
+.pi-later { min-height: 42px; border: 0; background: transparent; color: #c9c2e0; font-size: 14px; cursor: pointer; }
+.pi-progress { margin: 16px 0 4px; }
+.pi-track { height: 14px; background: rgba(255,255,255,.08); border: 2px solid #3d2a66; overflow: hidden; }
+.pi-fill { height: 100%; width: 0; background: repeating-linear-gradient(90deg, #2fd06a 0 10px, #7cfc9a 10px 14px); transition: width .35s steps(6); }
+.pi-pmeta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: #c9c2e0; }
+.pi-pmeta b { color: #fff; font-family: "Press Start 2P", monospace; font-size: 11px; }
+.pi-stages { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; font-size: 13px; color: #8f86b8; }
+.pi-stages li { display: flex; gap: 9px; align-items: center; }
+.pi-stages li::before { content: ""; width: 14px; height: 14px; border: 2px solid #5b4a85; flex: none; }
+.pi-stages li.on { color: #fff; } .pi-stages li.on::before { border-color: #2fd06a; animation: piBlink .5s steps(2) infinite; }
+.pi-stages li.done { color: #fff; } .pi-stages li.done::before { background: #2fd06a; border-color: #2fd06a; }
+@keyframes piBlink { 50% { background: #2fd06a; } }
+.pi-success { text-align: center; }
+.pi-tick { width: 60px; height: 60px; margin: 4px auto 12px; background: #2fd06a; display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(47,208,106,.25); }
+.pi-tick svg { width: 32px; height: 32px; stroke: #062a12; fill: none; stroke-width: 3; stroke-linecap: square; }
 @media (max-height: 460px) and (orientation: landscape) {
   .tag { margin: 8px 0 12px; } .duckrow { margin-bottom: 12px; } .duckrow canvas { width: 48px; height: 36px; }
   .how { display: none; } .stats { margin-bottom: 12px; } .stats div { padding: 6px 4px; }
@@ -73,6 +120,7 @@ h1 span { color: #fff; display: block; }
     <p class="tag px">THE DUCKS ARE IN YOUR ROOM</p>
     <div class="duckrow" id="duckrow"></div>
     <button class="btn" id="play" type="button">PLAY</button>
+    <button class="pi-open" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/></svg>INSTALL GAME</button>
     <div id="m-best" class="px"></div>
     <ul class="how">
       <li><b>1</b><span>Hold your phone sideways and allow the camera and motion.</span></li>
@@ -99,15 +147,18 @@ h1 span { color: #fff; display: block; }
       <button class="btn" id="again" type="button">PLAY AGAIN</button>
       <button class="btn alt" id="share" type="button">CHALLENGE A FRIEND</button>
     </div>
+    <button class="pi-open" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/></svg>INSTALL GAME</button>
   </div>
 </section>
 
 <div id="rotate" hidden><div class="phone"></div><div class="px" style="font-size:13px;line-height:1.8">TURN YOUR PHONE<br>SIDEWAYS</div></div>
 <div id="toast" hidden></div>
+<div class="pi-overlay" id="pi-overlay" role="dialog" aria-modal="true" aria-labelledby="pi-title" hidden><div class="pi-sheet" id="pi-sheet"></div></div>
 
-<script src="js/sfx.js"></script>
-<script src="js/gun.js"></script>
-<script src="js/game.js"></script>
+<script src="/js/sfx.js"></script>
+<script src="/js/gun.js"></script>
+<script src="/js/game.js"></script>
+<script src="/js/install.js"></script>
 <script>
 // three flapping ducks on the title screen, drawn from the same pixel art as the game
 (() => {
@@ -122,7 +173,6 @@ h1 span { color: #fff; display: block; }
     document.getElementById('duckrow').appendChild(c);
   }
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
