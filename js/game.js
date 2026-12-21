@@ -95,7 +95,19 @@
   const MAG = 20, RELOAD = 1.1, PER_ROUND = 10, ARC = 70 * DEG;
   // how big things are in the room (metres, body length) and the smallest they're drawn
   const SIZE = { drake: [0.62, 44], hen: [0.62, 44], gold: [0.66, 46], dove: [0.5, 38], balloon: [0.42, 34], plane: [0.38, 34] };
-  const FAR_LIFE = 5;
+  const FAR_LIFE = 10;
+  // difficulty: how fast the ducks fly, how long they stay, how often they dart back the other way (jukes),
+  // whether they cross each other's paths, how many fly at once, and how much each hit is worth
+  const DIFF = {
+    easy:   { name: 'EASY',   spd: 0.75, life: 1.3,  need: -1, juke: 0,    cross: false, flock: 0, obst: 0.7, pts: 0.5 },
+    normal: { name: 'NORMAL', spd: 1,    life: 1,    need: 0,  juke: 0.12, cross: false, flock: 0, obst: 1,   pts: 1 },
+    hard:   { name: 'HARD',   spd: 1.35, life: 0.82, need: 0,  juke: 0.4,  cross: true,  flock: 1, obst: 1.3, pts: 1.5 },
+    insane: { name: 'INSANE', spd: 1.7,  life: 0.68, need: 1,  juke: 0.75, cross: true,  flock: 1, obst: 1.6, pts: 2 },
+  };
+  let diff = 'normal';
+  try { const v = localStorage.getItem('pda_diff'); if (DIFF[v]) diff = v; } catch (e) {}
+  const D = () => DIFF[diff];
+  const bestKey = () => diff === 'normal' ? 'pda_best' : 'pda_best_' + diff;
   const KINDS = ['drake', 'hen', 'gold', 'dove', 'balloon', 'plane'], TYPES = ['duck', 'far', 'obst'], MODES = ['fly', 'escape', 'hit', 'fall', 'pop'];
   const FEATHER = { drake: ['#e2e0da', '#8e4426', '#1f9a5a', '#a9a6a0', '#5e574f'], hen: ['#b48a5a', '#8a6236', '#e0c49a', '#6a4a2a'],
     gold: ['#ffd23a', '#ffb000', '#fff1a8', '#e08a00'], dove: ['#ffffff', '#eeeef2', '#d4d4dc'], balloon: ['#e8202e', '#b3101c', '#ff6f6f'], plane: ['#f6f6f8', '#d6d6de', '#ffffff'] };
@@ -108,12 +120,14 @@
   let camOn = false, menuPaused = false, hiddenPaused = false, toastTimer = 0, seenFar = false, seenObst = false;
   // two-player: null when playing alone
   let mp = null, me = 0, friend = { az: 0, el: 0, at: -9, f: 0, flashAt: -9 }, sendAt = 0, wantRematch = false;
-  try { best = +localStorage.getItem('pda_best') || 0; } catch (e) {}
+  function loadBest() { try { best = +localStorage.getItem(bestKey()) || 0; } catch (e) { best = 0; } }
+  loadBest();
 
-  const need = () => Math.min(9, 5 + Math.floor(level / 2));
-  const flock = () => level >= 5 ? 3 : 2;
-  const speed = () => Math.min(0.95, 0.32 + 0.07 * (level - 1));
-  const lifeSpan = () => Math.max(4.2, 8.5 - 0.55 * (level - 1));
+  const need = () => clamp(5 + Math.floor(level / 2) + D().need, 3, 10);
+  const flock = () => (level >= 5 ? 3 : 2) + D().flock;
+  const speed = () => Math.min(0.95, 0.32 + 0.07 * (level - 1)) * D().spd;
+  const lifeSpan = () => Math.max(4.2, 8.5 - 0.55 * (level - 1)) * D().life;
+  let crossSide = 1, jukes = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -166,11 +180,17 @@
       type: 'duck', kind: gold ? 'gold' : Math.random() < 0.4 ? 'hen' : 'drake', life: lifeSpan() * (gold ? 0.75 : 1),
       az: yaw0 + rnd(-ARC * 0.85, ARC * 0.85), el: rnd(-10, -4) * DEG, dist: rnd(6, 9),
       spd: speed() * (gold ? 1.6 : 1) * rnd(0.85, 1.15), tDist: rnd(5.5, 9.5), slot: released,
+      jukeAt: clock + jukeGap(), boost: 0,
     });
     pickWaypoint(d);
+    if (D().cross) {
+      // hard and insane: ducks come in from alternate sides and fly across each other's paths
+      crossSide = -crossSide;
+      d.az = yaw0 + crossSide * rnd(0.55, 0.9) * ARC; d.tAz = yaw0 - crossSide * rnd(0.35, 0.85) * ARC; d.tEl = rnd(14, 30) * DEG;
+    }
     released++; lastSpawn = clock;
   }
-  // a far-off duck: tiny without the zoom, worth a lot, gone in 5 seconds
+  // a far-off duck: tiny without the zoom, worth a lot, gone in 10 seconds
   function spawnFar() {
     const d = newObj({ type: 'far', kind: Math.random() < 0.5 ? 'drake' : 'hen', life: FAR_LIFE,
       az: yaw0 + rnd(-ARC * 0.7, ARC * 0.7), el: rnd(4, 16) * DEG, dist: rnd(45, 60), spd: rnd(0.035, 0.06) });
@@ -211,8 +231,8 @@
       const count = t => ducks.filter(d => d.type === t && !d.gone && d.mode !== 'fall').length;
       const flying = ducks.filter(d => d.type === 'duck' && d.mode === 'fly').length;
       if (released < PER_ROUND && flying < flock() && clock - lastSpawn > 0.7) spawn();
-      if (released < PER_ROUND - 1 && clock > nextFarAt && !count('far')) { spawnFar(); nextFarAt = clock + FAR_LIFE + rnd(7, 12); }
-      if (released < PER_ROUND && clock > nextObstAt && count('obst') < (level >= 4 ? 2 : 1)) { spawnObst(); nextObstAt = clock + rnd(5, 9) - Math.min(3, level * 0.4); }
+      if (released < PER_ROUND - 1 && clock > nextFarAt && !count('far')) { spawnFar(); nextFarAt = clock + FAR_LIFE + rnd(6, 10); }
+      if (released < PER_ROUND && clock > nextObstAt && count('obst') < (level >= 4 ? 2 : 1) + (D().obst > 1.2 ? 1 : 0)) { spawnObst(); nextObstAt = clock + (rnd(5, 9) - Math.min(3, level * 0.4)) / D().obst; }
       if (released >= PER_ROUND && !ducks.some(d => d.type === 'duck')) endRound();
     }
     if (stage === 'clear' && clock - stageAt > 3) { level++; startRound(); }
@@ -225,10 +245,18 @@
     ducks = ducks.filter(d => !d.gone);
     if (mp && clock > sendAt) sendSnap();
   }
+  const jukeGap = () => D().juke ? rnd(0.5, 1.5) / D().juke : 1e9;
   function fly(d, dt) {
+    // a juke: the duck suddenly darts back the way it came, with a burst of speed
+    if (d.type === 'duck' && D().juke && clock > d.jukeAt && clock - d.born > 0.8) {
+      d.jukeAt = clock + jukeGap();
+      d.tAz = d.az - wrap(d.tAz - d.az) * rnd(0.6, 1.1); d.tEl = clamp(d.el - (d.tEl - d.el) * rnd(0.4, 0.9), 2 * DEG, 44 * DEG);
+      d.vaz = -d.vaz * 0.8; d.vel = -d.vel * 0.8; d.boost = 0.7; jukes++;
+    }
+    d.boost = Math.max(0, (d.boost || 0) - dt * 1.2);
     const dAz = wrap(d.tAz - d.az) * Math.cos(d.el), dEl = d.tEl - d.el, n = Math.hypot(dAz, dEl);
     if (n < (d.type === 'far' ? 0.5 : 4) * DEG) { if (d.type === 'far') { d.tAz = d.az - Math.sign(dAz || 1) * 0.6; d.tEl = d.el + rnd(-3, 3) * DEG; } else pickWaypoint(d); }
-    const k = Math.min(1, dt * 2.2), tx = n ? dAz / n * d.spd : 0, ty = n ? dEl / n * d.spd : 0;
+    const sp = d.spd * (1 + (d.boost || 0)), k = Math.min(1, dt * (d.boost ? 5 : 2.2)), tx = n ? dAz / n * sp : 0, ty = n ? dEl / n * sp : 0;
     d.vaz += (tx - d.vaz) * k; d.vel += (ty - d.vel) * k;
     d.az += d.vaz * dt / Math.max(0.3, Math.cos(d.el)); d.el += d.vel * dt;
     d.dist += (d.tDist - d.dist) * Math.min(1, dt * 0.4);
@@ -282,14 +310,14 @@
   }
   function showResults() {
     const mine = scores[me], newBest = !mp && mine > best;
-    if (newBest) { best = mine; try { localStorage.setItem('pda_best', String(best)); } catch (e) {} }
+    if (newBest) { best = mine; try { localStorage.setItem(bestKey(), String(best)); } catch (e) {} }
     setTimeout(() => (newBest || (mp && scores[me] > scores[1 - me]) ? SFX.best : SFX.over)(), 150);
     $('#hud').hidden = true; $('#pausem').hidden = true; menuPaused = false;
     let head = 'GAME OVER';
     if (mp) head = scores[me] > scores[1 - me] ? 'YOU WIN!' : scores[me] < scores[1 - me] ? 'FRIEND WINS!' : 'DRAW!';
     $('#r-head').textContent = head;
     $('#r-score').textContent = fmt(mine);
-    $('#r-best').textContent = mp ? `ROUND ${level} \u00b7 TEAM` : newBest ? 'NEW BEST!' : `BEST ${fmt(best)}`;
+    $('#r-best').textContent = (mp ? `ROUND ${level} \u00b7 TEAM` : newBest ? 'NEW BEST!' : `BEST ${fmt(best)}`) + ` \u00b7 ${D().name}`;
     $('#r-best').classList.toggle('new', newBest);
     $('#r-vs').hidden = !mp;
     if (mp) $('#r-vs').innerHTML = [0, 1].map(i => `<div style="color:${PCOL[i]}"><b>P${i + 1}${i === me ? ' (YOU)' : ''}</b>${fmt(scores[i])}</div>`).join('');
@@ -352,7 +380,7 @@
     d.mode = 'hit'; d.hitAt = clock; hitsBy[who]++; streaks[who]++; bestStreaks[who] = Math.max(bestStreaks[who], streaks[who]);
     if (d.type === 'duck') { roundHits++; tally[d.slot] = 'hit'; }   // a duck caught as it flies off still counts
     const st = streaks[who], mult = st >= 5 ? 3 : st >= 3 ? 2 : 1;
-    const pts = (d.type === 'far' ? 400 : d.kind === 'gold' ? 500 : 100) * level * mult;
+    const pts = Math.round((d.type === 'far' ? 400 : d.kind === 'gold' ? 500 : 100) * level * mult * D().pts);
     scores[who] += pts;
     hitFx(d, where, who, { pts, mult });
     if (mp) Net.send({ t: 'e', k: 'hit', id: d.id, p: who, pts, mult, kind: d.kind, type: d.type, pa, was: wasLive });
@@ -455,7 +483,7 @@
       const d = ducks.find(x => x.id === m.id);
       if (d && live(d)) applyHit(d, 1); else Net.send({ t: 'e', k: 'late', id: m.id });
     } else if (m.t === 'e' && mp.role === 'guest') onEvent(m);
-    else if (m.t === 'start') { lobbyHide(); startGame(); }
+    else if (m.t === 'start') { if (DIFF[m.diff]) diff = m.diff; lobbyHide(); startGame(); }
     else if (m.t === 'over' && mp.role === 'guest') {
       state = 'over'; stage = 'over'; scores = m.sc; level = m.lv; hitsBy = m.hb; bestStreaks = m.bs;
       showResults();
@@ -517,7 +545,7 @@
     else if (d.kind !== 'balloon') rotn = -clamp((d.rel || 0) * 0.8, -0.45, 0.45) * (d.face || 1);
     if (d.type === 'far' && d.mode === 'fly') {
       const left = d.life - (clock - d.born);
-      if (left < 1.2) alpha = Math.floor(clock * 10) % 2 ? 0.25 : 1;   // blinks before it disappears
+      if (left < 1.5) alpha = Math.floor(clock * 10) % 2 ? 0.25 : 1;   // blinks before it disappears
     }
     // a soft shadow behind it so it reads against a bright window or sky
     if (len > 14) { g.globalAlpha = alpha; g.drawImage(halo, s.x - len * 0.9, s.y - len * 0.8, len * 1.8, len * 1.6); g.globalAlpha = 1; }
@@ -533,7 +561,7 @@
       g.beginPath(); g.arc(s.x, s.y, r, 0, 7); g.stroke(); g.setLineDash([]);
       g.strokeStyle = '#ffd23a'; g.lineWidth = 3; g.beginPath(); g.arc(s.x, s.y, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left / d.life); g.stroke();
       g.restore();
-      if (len < 26) text(`x${400 * level}`, s.x, s.y - r - 12, 8, '#7fe9ff', 'center');
+      if (len < 26) text(`x${Math.round(400 * level * D().pts)}`, s.x, s.y - r - 12, 8, '#7fe9ff', 'center');
     }
   }
   // arrows on the screen edge for ducks you can't see, so you know which way to turn
@@ -659,7 +687,7 @@
     if (mp) text(`P${2 - me} ${String(scores[1 - me]).padStart(6, '0')}`, sl, top + 44, 9, PCOL[1 - me]);
     const rx = W - 74;
     text(`ROUND ${level}`, rx, top, 10, '#ffd23a', 'right');
-    text(mp ? 'TEAM' : `BEST ${best}`, rx, top + 20, 9, '#c9c2e0', 'right');
+    text(`${D().name} \u00b7 ${mp ? 'TEAM' : `BEST ${best}`}`, rx, top + 20, 9, '#c9c2e0', 'right');
     // round tally: one little duck per duck, red when hit, grey when it got away
     const n = PER_ROUND, w = 22, x0 = W / 2 - (n * w) / 2;
     g.fillStyle = 'rgba(10,5,25,.55)'; g.beginPath(); g.roundRect ? g.roundRect(x0 - 8, top - 12, n * w + 16, 26, 8) : g.rect(x0 - 8, top - 12, n * w + 16, 26); g.fill();
@@ -816,7 +844,7 @@
     state = 'menu'; stage = ''; ducks = []; menuPaused = false; zoomT = 1;
     for (const s of ['#hud', '#pausem', '#results', '#lobby']) $(s).hidden = true;
     $('#menu').hidden = false;
-    $('#m-best').textContent = best ? `BEST ${fmt(best)}` : '';
+    showDiff();
   }
   $('#pause').addEventListener('pointerdown', e => { e.stopPropagation(); });
   $('#pause').addEventListener('click', e => { e.stopPropagation(); openPause(); });
@@ -824,7 +852,7 @@
   $('#p-restart').addEventListener('click', () => {
     if (mp && mp.role === 'guest') return;
     closePause();
-    if (mp) Net.send({ t: 'start' });
+    if (mp) Net.send({ t: 'start', diff });
     startGame();
   });
   $('#p-quit').addEventListener('click', quitToTitle);
@@ -870,7 +898,7 @@
   $('#play').addEventListener('click', () => { mp = null; begin(); });
   $('#again').addEventListener('click', () => {
     if (!mp) { begin(); return; }
-    if (mp.role === 'host') { Net.send({ t: 'start' }); startGame(); }
+    if (mp.role === 'host') { Net.send({ t: 'start', diff }); startGame(); }
     else { Net.send({ t: 'again' }); $('#again').textContent = 'ASKED HOST\u2026'; toast('Asked the host for a rematch.'); }
   });
   $('#r-quit').addEventListener('click', quitToTitle);
@@ -882,7 +910,15 @@
       else { await navigator.clipboard.writeText(msg + ' ' + url); toast('Copied! Paste it in WhatsApp.'); }
     } catch (e) {}
   });
-  $('#m-best').textContent = best ? `BEST ${fmt(best)}` : '';
+  function showDiff() {
+    for (const b of document.querySelectorAll('#diff button')) b.setAttribute('aria-pressed', b.dataset.d === diff ? 'true' : 'false');
+    $('#diff-note').textContent = { easy: 'Slower ducks that stay longer. Half points.', normal: 'The classic hunt. Ducks sometimes change direction.',
+      hard: 'Faster ducks that cross paths and dart back. 1.5x points.', insane: 'Very fast, constant direction changes, more to dodge. 2x points.' }[diff];
+    loadBest();
+    $('#m-best').textContent = best ? `BEST ${fmt(best)} \u00b7 ${D().name}` : '';
+  }
+  for (const b of document.querySelectorAll('#diff button')) b.addEventListener('click', () => { diff = b.dataset.d; try { localStorage.setItem('pda_diff', diff); } catch (e) {} SFX.unlock(); SFX.tick(); showDiff(); });
+  showDiff();
 
   // ------------------------------------------------------------------ two-player lobby
   const params = new URLSearchParams(location.search);
@@ -933,7 +969,7 @@
   }
   $('#l-join').addEventListener('click', doJoin);
   $('#l-input').addEventListener('keydown', e => { if (e.key === 'Enter') doJoin(); });
-  $('#l-start').addEventListener('click', () => { if (!Net.connected) return; Net.send({ t: 'start' }); lobbyHide(); startGame(); });
+  $('#l-start').addEventListener('click', () => { if (!Net.connected) return; Net.send({ t: 'start', diff }); lobbyHide(); startGame(); });
   Net.on('joined', () => {
     SFX.gold();
     if (mp && mp.role === 'host') { $('#l-status').textContent = 'Your friend has joined! Sit side by side, face the same way, then tap START.'; $('#l-start').disabled = false; }
@@ -960,7 +996,7 @@
 
   // hooks for automated tests (no effect on play)
   window.__pda = {
-    get state() { return { state, stage, level, scores: scores.slice(), ammo, objs: ducks.map(d => d.type + ':' + d.kind + ':' + d.mode), hits: hitsBy.slice(), shots, smoke: smoke.length, camOn, gyro, yaw: camYaw(), zoom, mp: mp && mp.role, friendAt: friend.at, clock }; },
+    get state() { return { state, stage, level, scores: scores.slice(), ammo, objs: ducks.map(d => d.type + ':' + d.kind + ':' + d.mode + ':' + d.id), hits: hitsBy.slice(), shots, smoke: smoke.length, camOn, gyro, yaw: camYaw(), zoom, mp: mp && mp.role, friendAt: friend.at, clock, diff, jukes }; },
     aimAt(type) { const d = ducks.find(x => x.mode === 'fly' && (!type || x.type === type || x.kind === type)); if (!d) return false; lookYaw = d.az; lookPitch = d.el; gyro = false; q = qT = qmul(qaxis(0, 1, 0, -lookYaw), qaxis(1, 0, 0, lookPitch)); right = rot(q, [1, 0, 0]); up = rot(q, [0, 1, 0]); fwd = rot(q, [0, 0, -1]); return true; },
     shoot(type) { if (!this.aimAt(type)) return false; fire(); return true; },
     aimAtDuck() { return this.aimAt('duck'); },

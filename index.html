@@ -25,7 +25,8 @@ body.cam #cam { display: block; }
 .px { font-family: "Press Start 2P", monospace; letter-spacing: .02em; }
 .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); overflow-y: auto; touch-action: pan-y; }
 #menu { background: radial-gradient(120% 90% at 50% 110%, #ff9a5a 0%, #b8507a 32%, #3b1f63 62%, #140a24 100%); }
-.card { width: 100%; max-width: 560px; text-align: center; }
+.screen { align-items: flex-start; }
+.card { width: 100%; max-width: 560px; text-align: center; margin: auto 0; }
 h1 { margin: 0; font-size: clamp(30px, 8vw, 56px); line-height: 1.15; color: var(--gold); text-shadow: 0 5px 0 #3a1430; }
 h1 span { color: #fff; display: block; }
 .tag { margin: 14px 0 22px; font-size: clamp(10px, 2.6vw, 13px); color: var(--sky); }
@@ -36,6 +37,11 @@ h1 span { color: #fff; display: block; }
 .btn { font-family: "Press Start 2P", monospace; font-size: 18px; border: 0; border-radius: 12px; padding: 18px 34px; background: var(--gold); color: #2a1200; box-shadow: 0 6px 0 #a86a00; cursor: pointer; }
 .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #a86a00; }
 .btn.alt { background: #fff; color: #2a1650; box-shadow: 0 6px 0 #8f86b8; font-size: 12px; padding: 14px 20px; }
+#diff { display: inline-flex; gap: 6px; padding: 5px; margin: 0 0 6px; background: rgba(10,5,25,.45); border-radius: 12px; }
+#diff button { font: 10px "Press Start 2P", monospace; color: #c9c2e0; background: transparent; border: 2px solid transparent; border-radius: 9px; padding: 10px 11px; cursor: pointer; }
+#diff button[aria-pressed="true"] { color: #2a1200; background: var(--gold); }
+#diff button[data-d="insane"][aria-pressed="true"] { background: #ff4d6d; color: #fff; }
+#diff-note { margin: 0 0 14px; font-size: 12px; color: #f3ecff; min-height: 1.5em; }
 .how { margin: 22px auto 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 420px; text-align: left; font-size: 14px; color: #f3ecff; }
 .how li { display: flex; gap: 10px; align-items: baseline; }
 .how b { font-family: "Press Start 2P", monospace; font-size: 10px; color: var(--gold); min-width: 18px; }
@@ -137,7 +143,9 @@ h1 span { color: #fff; display: block; }
 .pi-tick { width: 60px; height: 60px; margin: 4px auto 12px; background: #2fd06a; display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(47,208,106,.25); }
 .pi-tick svg { width: 32px; height: 32px; stroke: #062a12; fill: none; stroke-width: 3; stroke-linecap: square; }
 @media (max-height: 460px) and (orientation: landscape) {
-  .tag { margin: 8px 0 12px; } .duckrow { margin-bottom: 12px; } .duckrow canvas { width: 72px; height: 48px; }
+  h1 { font-size: 30px; } h1 span { display: inline; margin-left: .3em; }
+  .tag { margin: 6px 0 8px; } .duckrow { margin-bottom: 8px; } .duckrow canvas { width: 66px; height: 44px; }
+  #diff-note { margin-bottom: 10px; } .btn { padding: 15px 28px; } .btn.alt { padding: 12px 18px; }
   .how { display: none; } .stats { margin-bottom: 12px; } .stats div { padding: 6px 4px; }
 }
 </style>
@@ -157,6 +165,8 @@ h1 span { color: #fff; display: block; }
     <h1 class="px">PIXEL<span>DUCKS AR</span></h1>
     <p class="tag px">THE DUCKS ARE IN YOUR ROOM</p>
     <div class="duckrow" id="duckrow"></div>
+    <div id="diff" role="group" aria-label="Difficulty"><button type="button" data-d="easy">EASY</button><button type="button" data-d="normal">NORMAL</button><button type="button" data-d="hard">HARD</button><button type="button" data-d="insane">INSANE</button></div>
+    <p id="diff-note"></p>
     <div class="row"><button class="btn" id="play" type="button">PLAY</button><button class="btn alt" id="m-2p" type="button">2 PLAYERS</button></div>
     <button class="pi-open" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/></svg>INSTALL GAME</button>
     <div id="m-best" class="px"></div>
@@ -165,7 +175,7 @@ h1 span { color: #fff; display: block; }
       <li><b>2</b><span>Turn around to find the ducks. Edge arrows point the way.</span></li>
       <li><b>3</b><span>Put the crosshair on a duck and tap anywhere to shoot.</span></li>
       <li><b>4</b><span>Don’t shoot doves, balloons or paper planes: they cost points.</span></li>
-      <li><b>5</b><span>Spot a far-off duck? Slide the zoom up on the left. It’s gone in 5 seconds.</span></li>
+      <li><b>5</b><span>Spot a far-off duck? Slide the zoom up on the left. It’s gone in 10 seconds.</span></li>
     </ul>
     <p class="safe">Stand in an open space and watch your surroundings while you play.</p>
   </div>
