@@ -56,6 +56,16 @@ const SFX = (() => {
       noise(0.05, 0.35, 'bandpass', 2600, 5); noise(0.05, 0.35, 'bandpass', 1800, 5, 0.32);
       tone('sine', 300, 1300, 0.45, 0.08, 0.05); noise(0.06, 0.4, 'bandpass', 3800, 6, 0.6);
     }),
+    // you shot something you shouldn't have
+    buzz: safe(() => { tone('square', 180, 120, 0.32, 0.16, 0, ['lowpass', 1400]); tone('sawtooth', 186, 124, 0.32, 0.08, 0, ['lowpass', 900]); }),
+    pop: safe(() => { noise(0.07, 0.8, 'highpass', 1200, 0.7); tone('sine', 600, 90, 0.08, 0.3); }),
+    crumple: safe(() => { for (let i = 0; i < 5; i++) noise(0.04, 0.3, 'bandpass', 2500 + i * 400, 2, i * 0.035); }),
+    coo: safe(() => { tone('sine', 420, 380, 0.18, 0.12, 0, ['lowpass', 900]); tone('sine', 400, 330, 0.3, 0.12, 0.22, ['lowpass', 900]); }),
+    // a far duck has appeared: a high two-note whistle
+    far: safe(() => { tone('sine', 1760, 2100, 0.12, 0.12); tone('sine', 2100, 2640, 0.16, 0.12, 0.14); }),
+    // the friend's shot, quieter and duller (it comes from their phone)
+    gunFar: safe(() => { noise(0.05, 0.35, 'bandpass', 1400, 0.8); tone('sine', 130, 50, 0.12, 0.18); }),
+    tick: safe(() => tone('square', 2200, 0, 0.015, 0.03, 0, ['highpass', 1500])),
     count: safe(go => tone('square', go ? 1046 : 523, 0, go ? 0.35 : 0.12, 0.12, 0, ['lowpass', 3000])),
     round: safe(() => { [523, 659, 784, 1046].forEach((f, i) => tone('square', f, 0, 0.12, 0.1, i * 0.1, ['lowpass', 3000])); }),
     clear: safe(() => { [784, 659, 784, 1046, 1318].forEach((f, i) => tone('square', f, 0, 0.13, 0.1, i * 0.11, ['lowpass', 3000])); }),

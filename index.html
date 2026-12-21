@@ -30,7 +30,7 @@ h1 { margin: 0; font-size: clamp(30px, 8vw, 56px); line-height: 1.15; color: var
 h1 span { color: #fff; display: block; }
 .tag { margin: 14px 0 22px; font-size: clamp(10px, 2.6vw, 13px); color: var(--sky); }
 .duckrow { display: flex; justify-content: center; gap: 18px; margin: 0 0 22px; }
-.duckrow canvas { width: 64px; height: 48px; image-rendering: pixelated; animation: bob 1.2s ease-in-out infinite; }
+.duckrow canvas { width: 96px; height: 64px; animation: bob 1.2s ease-in-out infinite; }
 .duckrow canvas:nth-child(2) { animation-delay: .3s; } .duckrow canvas:nth-child(3) { animation-delay: .6s; }
 @keyframes bob { 50% { transform: translateY(-8px); } }
 .btn { font-family: "Press Start 2P", monospace; font-size: 18px; border: 0; border-radius: 12px; padding: 18px 34px; background: var(--gold); color: #2a1200; box-shadow: 0 6px 0 #a86a00; cursor: pointer; }
@@ -41,8 +41,42 @@ h1 span { color: #fff; display: block; }
 .how b { font-family: "Press Start 2P", monospace; font-size: 10px; color: var(--gold); min-width: 18px; }
 .safe { margin-top: 16px; font-size: 12px; color: #ffd6c2; }
 #m-best { margin-top: 12px; font-size: 11px; color: #c9c2e0; min-height: 1em; }
-#hud button { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); font-family: "Press Start 2P", monospace; font-size: 11px; padding: 14px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,.75); background: rgba(10,5,25,.55); color: #fff; }
-#hud button:active { background: rgba(255,210,58,.5); }
+#hud #reload { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); font-family: "Press Start 2P", monospace; font-size: 11px; padding: 14px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,.75); background: rgba(10,5,25,.55); color: #fff; }
+#hud #reload:active { background: rgba(255,210,58,.5); }
+#cam { transform-origin: 50% 50%; }
+#pause { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 48px; height: 48px; border-radius: 12px; border: 2px solid rgba(255,255,255,.75); background: rgba(10,5,25,.55); display: grid; place-items: center; padding: 0; }
+#pause i { display: flex; gap: 6px; } #pause i::before, #pause i::after { content: ""; width: 6px; height: 18px; background: #fff; }
+#pause:active { background: rgba(255,210,58,.5); }
+#zoom { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(96px + env(safe-area-inset-top)); bottom: calc(132px + env(safe-area-inset-bottom)); width: 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; touch-action: none; }
+#zoom .zb { margin-top: 16px; font-size: 7px !important; color: #c9c2e0 !important; }
+#zoom b { font: 8px "Press Start 2P", monospace; color: #fff; text-shadow: 1px 1px 0 #000; }
+#zoom .zr { position: relative; flex: 1; width: 10px; border-radius: 6px; background: rgba(10,5,25,.55); border: 2px solid rgba(255,255,255,.7); }
+#zoom .zf { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 4px; background: #7fe9ff; }
+#zoom .zk { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); width: 46px; height: 34px; border-radius: 10px; background: rgba(10,5,25,.8); border: 2px solid #fff; color: #fff; display: grid; place-items: center; font: 9px "Press Start 2P", monospace; }
+#zoom.on .zk { border-color: #7fe9ff; color: #7fe9ff; }
+#zoom .zi { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(1px 1px 0 #000); }
+#pausem, #lobby { background: rgba(10,5,25,.84); z-index: 8; }
+#pausem h2, #lobby h2 { margin: 0 0 10px; font-size: clamp(18px, 4.6vw, 26px); color: var(--gold); text-shadow: 0 4px 0 #3a1430; }
+.col { display: grid; gap: 14px; max-width: 340px; margin: 16px auto 0; }
+.col .btn { width: 100%; }
+.btn:disabled { opacity: .45; cursor: default; }
+#p-note, .lsub { font-size: 13px; color: #c9c2e0; margin: 0; }
+#lobby .card { max-width: 640px; }
+#l-hosting { display: flex; gap: 22px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+#l-hosting[hidden], #l-joining[hidden], #l-pick[hidden] { display: none !important; }
+#l-qr { width: 168px; height: 168px; image-rendering: pixelated; border-radius: 10px; background: #fff; }
+.lcap { font: 9px "Press Start 2P", monospace; color: #9fe8ff; }
+#l-code { font-size: 40px; letter-spacing: .18em; color: #fff; margin: 8px 0 10px; text-shadow: 0 4px 0 #3a1430; }
+#l-status { font-size: 13px; color: #f3ecff; max-width: 260px; margin: 0 auto 14px; }
+#l-joining { margin-top: 14px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+#l-input { width: 190px; font-size: 26px; text-align: center; letter-spacing: .2em; text-transform: uppercase; padding: 12px; border-radius: 12px; border: 3px solid #fff; background: rgba(255,255,255,.08); color: #fff; outline: none; }
+#l-input:focus { border-color: var(--gold); }
+#l-msg { min-height: 1.4em; margin: 12px 0 0; font-size: 13px; color: #ffd6c2; }
+.lback { margin-top: 14px; border: 0; background: transparent; color: #c9c2e0; font: 10px "Press Start 2P", monospace; padding: 10px; cursor: pointer; }
+#r-vs { display: flex; gap: 10px; justify-content: center; margin: 0 0 14px; }
+#r-vs div { background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 14px; font: 15px "Press Start 2P", monospace; }
+#r-vs b { display: block; font-size: 8px; margin-bottom: 6px; }
+.textbtn { display: block; margin: 12px auto 0; border: 0; background: transparent; color: #c9c2e0; font: 10px "Press Start 2P", monospace; padding: 8px; cursor: pointer; }
 #results { background: rgba(10,5,25,.78); }
 #results h2 { margin: 0 0 6px; font-size: clamp(18px, 4.6vw, 26px); color: #ff6b8b; text-shadow: 0 4px 0 #3a1430; }
 #r-score { font-size: clamp(30px, 8vw, 48px); color: #fff; text-shadow: 0 5px 0 #3a1430; margin: 10px 0 4px; }
@@ -103,7 +137,7 @@ h1 span { color: #fff; display: block; }
 .pi-tick { width: 60px; height: 60px; margin: 4px auto 12px; background: #2fd06a; display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(47,208,106,.25); }
 .pi-tick svg { width: 32px; height: 32px; stroke: #062a12; fill: none; stroke-width: 3; stroke-linecap: square; }
 @media (max-height: 460px) and (orientation: landscape) {
-  .tag { margin: 8px 0 12px; } .duckrow { margin-bottom: 12px; } .duckrow canvas { width: 48px; height: 36px; }
+  .tag { margin: 8px 0 12px; } .duckrow { margin-bottom: 12px; } .duckrow canvas { width: 72px; height: 48px; }
   .how { display: none; } .stats { margin-bottom: 12px; } .stats div { padding: 6px 4px; }
 }
 </style>
@@ -112,21 +146,26 @@ h1 span { color: #fff; display: block; }
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="cv"></canvas>
 
-<div id="hud" hidden><button id="reload" type="button">RELOAD</button></div>
+<div id="hud" hidden>
+  <button id="reload" type="button">RELOAD</button>
+  <button id="pause" type="button" aria-label="Pause menu"><i></i></button>
+  <div id="zoom" aria-label="Zoom: drag up to zoom in"><svg class="zi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M10 7v6M7 10h6"/></svg><b>4x</b><div class="zr"><i class="zf"></i><div class="zk">1x</div></div><b class="zb">ZOOM</b></div>
+</div>
 
 <section id="menu" class="screen">
   <div class="card">
     <h1 class="px">PIXEL<span>DUCKS AR</span></h1>
     <p class="tag px">THE DUCKS ARE IN YOUR ROOM</p>
     <div class="duckrow" id="duckrow"></div>
-    <button class="btn" id="play" type="button">PLAY</button>
+    <div class="row"><button class="btn" id="play" type="button">PLAY</button><button class="btn alt" id="m-2p" type="button">2 PLAYERS</button></div>
     <button class="pi-open" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/></svg>INSTALL GAME</button>
     <div id="m-best" class="px"></div>
     <ul class="how">
       <li><b>1</b><span>Hold your phone sideways and allow the camera and motion.</span></li>
       <li><b>2</b><span>Turn around to find the ducks. Edge arrows point the way.</span></li>
       <li><b>3</b><span>Put the crosshair on a duck and tap anywhere to shoot.</span></li>
-      <li><b>4</b><span>Hit enough ducks to clear each round. They get faster.</span></li>
+      <li><b>4</b><span>Don’t shoot doves, balloons or paper planes: they cost points.</span></li>
+      <li><b>5</b><span>Spot a far-off duck? Slide the zoom up on the left. It’s gone in 5 seconds.</span></li>
     </ul>
     <p class="safe">Stand in an open space and watch your surroundings while you play.</p>
   </div>
@@ -134,9 +173,10 @@ h1 span { color: #fff; display: block; }
 
 <section id="results" class="screen" hidden>
   <div class="card">
-    <h2 class="px">GAME OVER</h2>
+    <h2 class="px" id="r-head">GAME OVER</h2>
     <div id="r-score" class="px">0</div>
     <div id="r-best" class="px"></div>
+    <div id="r-vs" hidden></div>
     <div class="stats">
       <div><b id="r-round">1</b><span>Round</span></div>
       <div><b id="r-hits">0</b><span>Ducks</span></div>
@@ -147,7 +187,46 @@ h1 span { color: #fff; display: block; }
       <button class="btn" id="again" type="button">PLAY AGAIN</button>
       <button class="btn alt" id="share" type="button">CHALLENGE A FRIEND</button>
     </div>
+    <button class="textbtn" id="r-quit" type="button">BACK TO TITLE</button>
     <button class="pi-open" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/></svg>INSTALL GAME</button>
+  </div>
+</section>
+
+<section id="pausem" class="screen" hidden>
+  <div class="card">
+    <h2 class="px">PAUSED</h2>
+    <p id="p-note"></p>
+    <div class="col">
+      <button class="btn" id="p-resume" type="button">RESUME</button>
+      <button class="btn alt" id="p-restart" type="button">RESTART</button>
+      <button class="btn alt" id="p-quit" type="button">QUIT TO TITLE</button>
+    </div>
+  </div>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <div class="card">
+    <h2 class="px">2 PLAYERS</h2>
+    <p class="lsub">Two phones in the same room. Each phone is its own gun; you hunt the same ducks together.</p>
+    <div id="l-pick" class="col">
+      <button class="btn" id="l-host" type="button">HOST A GAME</button>
+      <button class="btn alt" id="l-join-open" type="button">JOIN A GAME</button>
+    </div>
+    <div id="l-hosting" hidden>
+      <canvas id="l-qr" width="168" height="168" aria-label="QR code to join"></canvas>
+      <div>
+        <div class="lcap">ROOM CODE</div>
+        <div id="l-code" class="px">&mdash;</div>
+        <div id="l-status">Getting a room code&hellip;</div>
+        <button class="btn" id="l-start" type="button" disabled>START</button>
+      </div>
+    </div>
+    <div id="l-joining" hidden>
+      <input id="l-input" class="px" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
+      <button class="btn" id="l-join" type="button">JOIN</button>
+    </div>
+    <p id="l-msg"></p>
+    <button class="lback" id="l-back" type="button">&larr; BACK</button>
   </div>
 </section>
 
@@ -157,21 +236,26 @@ h1 span { color: #fff; display: block; }
 
 <script src="/js/sfx.js"></script>
 <script src="/js/gun.js"></script>
+<script src="/js/birds.js"></script>
+<script src="/vendor/peerjs.min.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/js/net.js"></script>
 <script src="/js/game.js"></script>
 <script src="/js/install.js"></script>
 <script>
-// three flapping ducks on the title screen, drawn from the same pixel art as the game
+// three flapping ducks on the title screen, drawn with the same painted birds as the game
 (() => {
-  const rows = ['................', '.....kk.........', '....kwwk........', '....kwwwk..kkk..', '.....kwwwkkhhhk.', '..kkkkwwwkhhehk.',
-    '.kbbbbbwwbbhhkyy', 'kbbbbbbbbbbbkyy.', '.klllllbbbbbk...', '..kkllllllkk....', '....kkkkkk......', '................'];
-  const pals = [{ k: '#140c18', h: '#1f8a6e', b: '#8f8a80', w: '#5d5a55', l: '#c9c2b0', y: '#f2b33d', e: '#fff' },
-    { k: '#3a1d00', h: '#ffd23a', b: '#ffb000', w: '#e08a00', l: '#fff1a8', y: '#ff6b00', e: '#fff' },
-    { k: '#140c18', h: '#5b2a86', b: '#6e6a8a', w: '#433f63', l: '#b9b4d6', y: '#ff9f43', e: '#fff' }];
-  for (const p of pals) {
-    const c = document.createElement('canvas'); c.width = 16; c.height = 12; const x = c.getContext('2d');
-    rows.forEach((r, j) => { for (let i = 0; i < 16; i++) if (r[i] !== '.') { x.fillStyle = p[r[i]]; x.fillRect(i, j, 1, 1); } });
-    document.getElementById('duckrow').appendChild(c);
+  const row = document.getElementById('duckrow'), kinds = ['drake', 'gold', 'hen'], cs = [];
+  for (const k of kinds) { const c = document.createElement('canvas'); c.width = 192; c.height = 128; row.appendChild(c); cs.push(c); }
+  let f = 0;
+  function tick() {
+    if (!document.getElementById('menu').hidden) cs.forEach((c, i) => {
+      const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+      Birds.draw(x, kinds[i], (f + i * 3) % Birds.FRAMES, 96, 70, 150, i === 2);
+    });
+    f++;
   }
+  tick(); setInterval(tick, 70);
 })();
 </script>
 </body>
